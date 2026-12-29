@@ -5,6 +5,8 @@ const require = createRequire(import.meta.url);
 
 import tap from 'tap';
 import forEach from 'lodash/forEach.js';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {
 	checkIfResponseIsOk as checkIfResIsOk,
 	request,
@@ -24,6 +26,23 @@ const resH9360 = require('../fixtures/error-h9360.json');
 const resLocation = require('../fixtures/error-location.json');
 
 const USER_AGENT = 'public-transport/hafas-client:test';
+const execFileAsync = promisify(execFile);
+
+tap.test('lib/request supports https-proxy-agent with HTTPS_PROXY configured', async (t) => {
+	const requestModule = new URL('../../lib/request.js', import.meta.url).href;
+	await t.resolves(execFileAsync(process.execPath, [
+		'--input-type=module',
+		'-e',
+		`await import(${JSON.stringify(requestModule)})`,
+	], {
+		cwd: new URL('../..', import.meta.url),
+		env: {
+			...process.env,
+			HTTPS_PROXY: 'http://127.0.0.1:9',
+			HTTP_PROXY: '',
+		},
+	}));
+});
 
 const secret = Symbol('secret');
 
